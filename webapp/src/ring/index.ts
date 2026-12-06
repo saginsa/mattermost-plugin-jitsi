@@ -4,7 +4,8 @@
 // Plays a sound when someone else starts a Jitsi meeting.
 //
 // Direct and group messages: a ringtone repeated every RING_EVERY_MS until the user opens the
-// meeting link in any way (click, middle click, right click to open or copy it) or the ring duration passes (JitsiRingTimeout, ring_timeout in the config,
+// meeting link in any way (click, middle click, right click to open or copy it), presses the mute
+// button next to Join Meeting (shown while the meeting rings) or the ring duration passes (JitsiRingTimeout, ring_timeout in the config,
 // DEFAULT_RING_TIMEOUT_S if missing). Opening the conversation does not stop it: the user may
 // read the chat without joining. Each user's ring is separate. Public and private channels ring
 // the same way when the server marked the post with ring_in_channel (the channel has at most
@@ -34,7 +35,8 @@ const CHIME: Note[] = [[784, 0, 0.4], [1047, 0.18, 0.7]];
 
 export type RingDecision = {
     kind: 'ring' | 'chime',
-    channelId: string
+    channelId: string,
+    postId: string
 };
 
 type WebSocketMessage = {
@@ -104,12 +106,14 @@ export function decide(state: any, msg: WebSocketMessage): RingDecision | null {
     const ring = type === 'D' || type === 'G' || Boolean(post.props && post.props.ring_in_channel);
     return {
         kind: ring ? 'ring' : 'chime',
-        channelId: post.channel_id
+        channelId: post.channel_id,
+        postId: post.id || ''
     };
 }
 
 type Ring = {
     channelId: string,
+    postId: string,
     started: number,
     timeoutMs: number,
     timer: any,
@@ -175,6 +179,7 @@ export class Ringer {
         }
         this.ring = null;
         clearInterval(ring.timer);
+        notifyRingChange();
         if (ring.output) {
             try {
                 ring.output.disconnect();
@@ -188,6 +193,11 @@ export class Ringer {
         return this.ring !== null;
     }
 
+    // ringingPostId returns the post whose ringtone is playing, or null.
+    ringingPostId(): string | null {
+        return this.ring ? this.ring.postId : null;
+    }
+
     private audio(): AudioContext | null {
         if (!this.ctx) {
             this.ctx = this.deps.createAudioContext();
@@ -199,12 +209,14 @@ export class Ringer {
         this.stop();
         const ring: Ring = {
             channelId: decision.channelId,
+            postId: decision.postId,
             started: this.deps.now(),
             timeoutMs: ringTimeoutMs(this.deps.getState()),
             timer: null,
             output: this.createOutput()
         };
         this.ring = ring;
+        notifyRingChange();
         this.play(RINGTONE, ring.output);
         ring.timer = setInterval(() => {
             if (this.ring !== ring) {
@@ -255,16 +267,43 @@ export class Ringer {
     }
 }
 
+const ringListeners = new Set<() => void>();
+
+function notifyRingChange() {
+    ringListeners.forEach((listener) => {
+        try {
+            listener();
+        } catch (e) {
+            // one broken listener must not keep the others from updating
+        }
+    });
+}
+
+// subscribeRing calls the listener whenever a ringtone starts or stops; returns the unsubscribe.
+// The meeting post uses it to show the mute button only while its own meeting rings.
+export function subscribeRing(listener: () => void): () => void {
+    ringListeners.add(listener);
+    return () => {
+        ringListeners.delete(listener);
+    };
+}
+
 let activeRinger: Ringer | null = null;
 let notifyOtherApps: (() => void) | null = null;
 
 // setActiveRinger registers the ringer and how to tell the user's other apps to stop ringing.
 export function setActiveRinger(ringer: Ringer | null, notify: (() => void) | null = null) {
     activeRinger = ringer;
+    notifyRingChange();
     notifyOtherApps = ringer ? notify : null;
 }
 
-// stopRinging is called when the user joins a meeting: stops the ring here and in the
+// ringingPostId returns the post whose ringtone is playing in this app, or null.
+export function ringingPostId(): string | null {
+    return activeRinger ? activeRinger.ringingPostId() : null;
+}
+
+// stopRinging is called when the user joins a meeting or presses the mute button next to it: stops the ring here and in the
 // user's other apps (the server sends them a ring_stop event, see handleRingStopEvent).
 export function stopRinging() {
     if (activeRinger) {

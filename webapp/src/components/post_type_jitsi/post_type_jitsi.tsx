@@ -7,7 +7,7 @@ import Constants from 'mattermost-redux/constants/general';
 import {UserProfile} from 'mattermost-redux/types/users';
 
 import Svgs from 'constants/svgs';
-import {stopRinging} from 'ring';
+import {ringingPostId, stopRinging, subscribeRing} from 'ring';
 
 import {makeStyleFromTheme} from 'mattermost-redux/utils/theme_utils';
 
@@ -27,16 +27,23 @@ export type Props = {
 
 type State = {
     meetingJwt?: string,
+    ringing: boolean,
+    muted: boolean,
 }
 
 export class PostTypeJitsi extends React.PureComponent<Props, State> {
     constructor(props: Props) {
         super(props);
 
-        this.state = {};
+        this.state = {ringing: this.isRingingHere(), muted: false};
     }
 
+    unsubscribeRing?: () => void;
+
     componentDidMount() {
+        this.unsubscribeRing = subscribeRing(this.updateRinging);
+        this.updateRinging();
+
         const {post} = this.props;
         if (post && post.props.jwt_meeting) {
             this.props.actions.enrichMeetingJwt(post.props.meeting_jwt).then((response: any) => {
@@ -46,6 +53,76 @@ export class PostTypeJitsi extends React.PureComponent<Props, State> {
             });
         }
     }
+
+    componentWillUnmount() {
+        if (this.unsubscribeRing) {
+            this.unsubscribeRing();
+        }
+    }
+
+    isRingingHere = (): boolean => {
+        const post = this.props.post;
+        return Boolean(post && post.id && ringingPostId() === post.id);
+    };
+
+    updateRinging = () => {
+        const ringing = this.isRingingHere();
+        if (ringing !== this.state.ringing) {
+            this.setState({ringing});
+        }
+    };
+
+    // The mute button silences the ring here and in the user's other apps, like the volume button
+    // of a phone: the user does not join, and the meeting post stays as it is.
+    muteRing = (e: React.MouseEvent) => {
+        e.preventDefault();
+        stopRinging();
+        this.setState({muted: true});
+        this.updateRinging();
+    };
+
+    renderMuteButton = (style: any): React.ReactNode => {
+        if (!this.state.ringing) {
+            return null;
+        }
+        return (
+            <FormattedMessage
+                id='jitsi.mute-ring'
+                defaultMessage='Mute the ring'
+            >
+                {(...text: React.ReactNode[]) => (
+                    <button
+                        type='button'
+                        className='btn btn-lg btn-tertiary'
+                        style={style.muteButton}
+                        title={text.join('')}
+                        aria-label={text.join('')}
+                        onClick={this.muteRing}
+                    >
+                        <i
+                            style={style.muteIcon}
+                            dangerouslySetInnerHTML={{__html: Svgs.SPEAKER_OFF}}
+                        />
+                    </button>
+                )}
+            </FormattedMessage>
+        );
+    };
+
+    renderMutedHint = (style: any): React.ReactNode => {
+        if (!this.state.muted) {
+            return null;
+        }
+        return (
+            <div style={style.mutedHint}>
+                <FormattedMessage
+                    id='jitsi.ring-muted-hint'
+                    defaultMessage='Ring muted. To turn meeting rings off for good, send {command}'
+                    values={{command: <code>{'/jitsi settings ring false'}</code>}}
+                />
+            </div>
+        );
+    };
 
     // A middle click or the context menu ("Open link", "Copy link") also means the user has seen
     // the meeting, so they stop the ring too. The browser handles the link as usual.
@@ -178,7 +255,7 @@ export class PostTypeJitsi extends React.PureComponent<Props, State> {
                             </span>
                             <div>
                                 <div style={style.body}>
-                                    <div>
+                                    <div style={style.buttons}>
                                         <a
                                             className='btn btn-lg btn-primary'
                                             style={style.button}
@@ -198,7 +275,9 @@ export class PostTypeJitsi extends React.PureComponent<Props, State> {
                                                 defaultMessage='JOIN MEETING'
                                             />
                                         </a>
+                                        {this.renderMuteButton(style)}
                                     </div>
+                                    {this.renderMutedHint(style)}
                                     {this.renderUntilDate(post, style)}
                                 </div>
                             </div>
@@ -257,6 +336,26 @@ const getStyle = makeStyleFromTheme((theme) => {
         buttonIcon: {
             paddingRight: '8px',
             fill: theme.buttonColor
+        },
+        buttons: {
+            display: 'flex',
+            alignItems: 'stretch',
+            gap: '8px'
+        },
+        muteButton: {
+            marginTop: '12px',
+            borderRadius: '4px',
+            padding: '0 14px',
+            display: 'inline-flex',
+            alignItems: 'center'
+        },
+        muteIcon: {
+            display: 'inline-flex',
+            fill: 'currentColor'
+        },
+        mutedHint: {
+            marginTop: '10px',
+            opacity: 0.72
         },
         validUntil: {
             marginTop: '10px'

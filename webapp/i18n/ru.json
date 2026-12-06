@@ -9,6 +9,8 @@
   "jitsi.minimize": "Свернуть",
   "jitsi.move-down": "Переместить вниз",
   "jitsi.move-up": "Переместить вверх",
+  "jitsi.mute-ring": "Заглушить звонок",
   "jitsi.open-in-new-tab": "Открыть в новой вкладке",
-  "jitsi.personal-meeting-id": "Идентификатор личной встречи (PMI): "
+  "jitsi.personal-meeting-id": "Идентификатор личной встречи (PMI): ",
+  "jitsi.ring-muted-hint": "Звонок заглушён. Чтобы звонки о встречах больше не звучали совсем, отправьте {command}"
 }

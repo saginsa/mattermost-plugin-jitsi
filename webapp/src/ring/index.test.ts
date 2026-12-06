@@ -1,6 +1,6 @@
 import {jest, describe, expect, it, beforeEach, afterEach} from '@jest/globals';
 
-import {decide, DEFAULT_RING_TIMEOUT_S, Ringer, RING_EVERY_MS, ringTimeoutMs, setActiveRinger, stopRinging} from './index';
+import {decide, DEFAULT_RING_TIMEOUT_S, Ringer, RING_EVERY_MS, ringingPostId, ringTimeoutMs, setActiveRinger, stopRinging, subscribeRing} from './index';
 
 function makeState(overrides: {status?: string, currentChannelId?: string, ring?: boolean, timeout?: number} = {}) {
     return {
@@ -64,15 +64,15 @@ describe('decide', () => {
     });
 
     it('rings in direct and group messages', () => {
-        expect(decide(makeState(), posted('custom_jitsi', 'u', 'dm', 'D'))).toEqual({kind: 'ring', channelId: 'dm'});
-        expect(decide(makeState(), posted('custom_jitsi', 'u', 'gm', 'G'))).toEqual({kind: 'ring', channelId: 'gm'});
+        expect(decide(makeState(), posted('custom_jitsi', 'u', 'dm', 'D'))).toEqual({kind: 'ring', channelId: 'dm', postId: ''});
+        expect(decide(makeState(), posted('custom_jitsi', 'u', 'gm', 'G'))).toEqual({kind: 'ring', channelId: 'gm', postId: ''});
     });
 
     it('rings in channels within the member limit, chimes in larger ones', () => {
-        expect(decide(makeState(), posted('custom_jitsi', 'u', 'team', 'O', {ring_in_channel: true}))).toEqual({kind: 'ring', channelId: 'team'});
-        expect(decide(makeState(), posted('custom_jitsi', 'u', 'team', 'P', {ring_in_channel: true}))).toEqual({kind: 'ring', channelId: 'team'});
-        expect(decide(makeState(), posted('custom_jitsi', 'u', 'town', 'O', {ring_in_channel: false}))).toEqual({kind: 'chime', channelId: 'town'});
-        expect(decide(makeState(), posted('custom_jitsi', 'u', 'town', 'O'))).toEqual({kind: 'chime', channelId: 'town'});
+        expect(decide(makeState(), posted('custom_jitsi', 'u', 'team', 'O', {ring_in_channel: true}))).toEqual({kind: 'ring', channelId: 'team', postId: ''});
+        expect(decide(makeState(), posted('custom_jitsi', 'u', 'team', 'P', {ring_in_channel: true}))).toEqual({kind: 'ring', channelId: 'team', postId: ''});
+        expect(decide(makeState(), posted('custom_jitsi', 'u', 'town', 'O', {ring_in_channel: false}))).toEqual({kind: 'chime', channelId: 'town', postId: ''});
+        expect(decide(makeState(), posted('custom_jitsi', 'u', 'town', 'O'))).toEqual({kind: 'chime', channelId: 'town', postId: ''});
     });
 
     it('is silent for meetings from accounts the server marked ring_silent', () => {
@@ -198,6 +198,25 @@ describe('Ringer', () => {
         ringer.stop();
         expect(ringer.isRinging()).toBe(false);
         expect(ctx.disconnected).toBe(1);
+    });
+
+    it('tells which post rings and calls the listeners when the ring starts and stops', () => {
+        const listener = jest.fn();
+        const unsubscribe = subscribeRing(listener);
+        setActiveRinger(ringer);
+        listener.mockClear();
+        const msg = posted('custom_jitsi', 'u', 'dm', 'D');
+        msg.data.post = JSON.stringify({...JSON.parse(msg.data.post), id: 'meeting-post'});
+        ringer.handlePosted(msg);
+        expect(ringingPostId()).toBe('meeting-post');
+        expect(listener).toHaveBeenCalledTimes(1);
+        stopRinging();
+        expect(ringingPostId()).toBeNull();
+        expect(listener).toHaveBeenCalledTimes(2);
+        unsubscribe();
+        ringer.handlePosted(msg);
+        expect(listener).toHaveBeenCalledTimes(2);
+        setActiveRinger(null);
     });
 
     it('rings even when the conversation is already open', () => {

@@ -9,6 +9,8 @@
   "jitsi.minimize": "Minimize",
   "jitsi.move-down": "Move down",
   "jitsi.move-up": "Move up",
+  "jitsi.mute-ring": "Mute the ring",
   "jitsi.open-in-new-tab": "Open in new tab",
-  "jitsi.personal-meeting-id": "Personal Meeting ID (PMI): "
+  "jitsi.personal-meeting-id": "Personal Meeting ID (PMI): ",
+  "jitsi.ring-muted-hint": "Ring muted. To turn meeting rings off for good, send {command}"
 }
