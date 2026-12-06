@@ -12,6 +12,7 @@ import Icon from './components/icon';
 import PostTypeJitsi from './components/post_type_jitsi';
 import I18nProvider from './components/i18n_provider';
 import RootPortal from './components/root_portal';
+import RingNotice from './components/ring_notice';
 import reducer from './reducers';
 import {startMeeting, loadConfig} from './actions';
 import manifest from './manifest';
@@ -76,6 +77,7 @@ class PluginClass {
                 // other apps stop by the ring duration anyway
             });
         });
+        registry.registerRootComponent(() => (<I18nProvider><RingNotice/></I18nProvider>));
         registry.registerWebSocketEventHandler('posted', ringer.handlePosted);
         registry.registerWebSocketEventHandler(`custom_${manifest.id}_ring_stop`, ringer.stop);
         window.addEventListener('pointerdown', ringer.unlock, true);

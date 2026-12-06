@@ -64,15 +64,15 @@ describe('decide', () => {
     });
 
     it('rings in direct and group messages', () => {
-        expect(decide(makeState(), posted('custom_jitsi', 'u', 'dm', 'D'))).toEqual({kind: 'ring', channelId: 'dm', postId: ''});
-        expect(decide(makeState(), posted('custom_jitsi', 'u', 'gm', 'G'))).toEqual({kind: 'ring', channelId: 'gm', postId: ''});
+        expect(decide(makeState(), posted('custom_jitsi', 'u', 'dm', 'D'))).toEqual({kind: 'ring', channelId: 'dm', postId: '', userId: 'u', topic: ''});
+        expect(decide(makeState(), posted('custom_jitsi', 'u', 'gm', 'G'))).toEqual({kind: 'ring', channelId: 'gm', postId: '', userId: 'u', topic: ''});
     });
 
     it('rings in channels within the member limit, chimes in larger ones', () => {
-        expect(decide(makeState(), posted('custom_jitsi', 'u', 'team', 'O', {ring_in_channel: true}))).toEqual({kind: 'ring', channelId: 'team', postId: ''});
-        expect(decide(makeState(), posted('custom_jitsi', 'u', 'team', 'P', {ring_in_channel: true}))).toEqual({kind: 'ring', channelId: 'team', postId: ''});
-        expect(decide(makeState(), posted('custom_jitsi', 'u', 'town', 'O', {ring_in_channel: false}))).toEqual({kind: 'chime', channelId: 'town', postId: ''});
-        expect(decide(makeState(), posted('custom_jitsi', 'u', 'town', 'O'))).toEqual({kind: 'chime', channelId: 'town', postId: ''});
+        expect(decide(makeState(), posted('custom_jitsi', 'u', 'team', 'O', {ring_in_channel: true}))).toEqual({kind: 'ring', channelId: 'team', postId: '', userId: 'u', topic: ''});
+        expect(decide(makeState(), posted('custom_jitsi', 'u', 'team', 'P', {ring_in_channel: true}))).toEqual({kind: 'ring', channelId: 'team', postId: '', userId: 'u', topic: ''});
+        expect(decide(makeState(), posted('custom_jitsi', 'u', 'town', 'O', {ring_in_channel: false}))).toEqual({kind: 'chime', channelId: 'town', postId: '', userId: 'u', topic: ''});
+        expect(decide(makeState(), posted('custom_jitsi', 'u', 'town', 'O'))).toEqual({kind: 'chime', channelId: 'town', postId: '', userId: 'u', topic: ''});
     });
 
     it('is silent for meetings from accounts the server marked ring_silent', () => {

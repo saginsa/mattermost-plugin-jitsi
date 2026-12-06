@@ -12,5 +12,7 @@
   "jitsi.mute-ring": "Mute the ring",
   "jitsi.open-in-new-tab": "Open in new tab",
   "jitsi.personal-meeting-id": "Personal Meeting ID (PMI): ",
-  "jitsi.ring-muted-hint": "Ring muted. To turn meeting rings off for good, send {command}"
+  "jitsi.ring-go-to-meeting": "Go to meeting",
+  "jitsi.ring-muted-hint": "Ring muted. To turn meeting rings off for good, send {command}",
+  "jitsi.ring-notice": "{creator} is calling you to a meeting"
 }

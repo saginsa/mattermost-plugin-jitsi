@@ -5,7 +5,9 @@
 //
 // Direct and group messages: a ringtone repeated every RING_EVERY_MS until the user opens the
 // meeting link in any way (click, middle click, right click to open or copy it), presses the mute
-// button next to Join Meeting (shown while the meeting rings) or the ring duration passes (JitsiRingTimeout, ring_timeout in the config,
+// button next to Join Meeting or on the ring notice (both shown while the meeting rings; the notice
+// floats over any screen, so the user finds the meeting even in another channel or team) or the
+// ring duration passes (JitsiRingTimeout, ring_timeout in the config,
 // DEFAULT_RING_TIMEOUT_S if missing). Opening the conversation does not stop it: the user may
 // read the chat without joining. Each user's ring is separate. Public and private channels ring
 // the same way when the server marked the post with ring_in_channel (the channel has at most
@@ -36,7 +38,9 @@ const CHIME: Note[] = [[784, 0, 0.4], [1047, 0.18, 0.7]];
 export type RingDecision = {
     kind: 'ring' | 'chime',
     channelId: string,
-    postId: string
+    postId: string,
+    userId: string,
+    topic: string
 };
 
 type WebSocketMessage = {
@@ -107,13 +111,21 @@ export function decide(state: any, msg: WebSocketMessage): RingDecision | null {
     return {
         kind: ring ? 'ring' : 'chime',
         channelId: post.channel_id,
-        postId: post.id || ''
+        postId: post.id || '',
+        userId: post.user_id || '',
+        topic: (post.props && (post.props.meeting_topic || post.props.default_meeting_topic)) || ''
     };
 }
 
-type Ring = {
+// RingInfo tells the user interface which meeting rings.
+export type RingInfo = {
     channelId: string,
     postId: string,
+    userId: string,
+    topic: string
+};
+
+type Ring = RingInfo & {
     started: number,
     timeoutMs: number,
     timer: any,
@@ -198,6 +210,12 @@ export class Ringer {
         return this.ring ? this.ring.postId : null;
     }
 
+    // currentRing returns the meeting whose ringtone is playing, or null.
+    currentRing(): RingInfo | null {
+        const ring = this.ring;
+        return ring ? {channelId: ring.channelId, postId: ring.postId, userId: ring.userId, topic: ring.topic} : null;
+    }
+
     private audio(): AudioContext | null {
         if (!this.ctx) {
             this.ctx = this.deps.createAudioContext();
@@ -210,6 +228,8 @@ export class Ringer {
         const ring: Ring = {
             channelId: decision.channelId,
             postId: decision.postId,
+            userId: decision.userId,
+            topic: decision.topic,
             started: this.deps.now(),
             timeoutMs: ringTimeoutMs(this.deps.getState()),
             timer: null,
@@ -301,6 +321,11 @@ export function setActiveRinger(ringer: Ringer | null, notify: (() => void) | nu
 // ringingPostId returns the post whose ringtone is playing in this app, or null.
 export function ringingPostId(): string | null {
     return activeRinger ? activeRinger.ringingPostId() : null;
+}
+
+// currentRing returns the meeting whose ringtone is playing in this app, or null.
+export function currentRing(): RingInfo | null {
+    return activeRinger && activeRinger.currentRing ? activeRinger.currentRing() : null;
 }
 
 // stopRinging is called when the user joins a meeting or presses the mute button next to it: stops the ring here and in the
