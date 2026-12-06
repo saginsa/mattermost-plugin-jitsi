@@ -3,11 +3,11 @@ import {FormattedMessage} from 'react-intl';
 import {Post} from 'mattermost-redux/types/posts';
 import {Theme} from 'mattermost-redux/types/preferences';
 import {ActionResult} from 'mattermost-redux/types/actions';
-import Constants from 'mattermost-redux/constants/general';
 import {UserProfile} from 'mattermost-redux/types/users';
 
 import Svgs from 'constants/svgs';
 import {ringingPostId, stopRinging, subscribeRing} from 'ring';
+import {joinMeeting, meetingLink as buildMeetingLink} from 'utils/meeting';
 
 import {makeStyleFromTheme} from 'mattermost-redux/utils/theme_utils';
 
@@ -132,38 +132,21 @@ export class PostTypeJitsi extends React.PureComponent<Props, State> {
 
     openJitsiMeeting = (e: React.MouseEvent) => {
         stopRinging();
-        if (this.props.meetingEmbedded) {
-            e.preventDefault();
-            if (this.props.post) {
-                // could be improved by using an enum in the future for the status
-                this.props.actions.setUserStatus(this.props.currentUser.id, Constants.DND);
-                this.props.actions.openJitsiMeeting(this.props.post, this.state.meetingJwt || this.props.post.props.meeting_jwt || null);
-            }
-        } else if (this.props.post) {
-            // The display name is added only when the current user opens the meeting, so the link
-            // that people copy from the post and share does not carry the copier's name.
-            e.preventDefault();
-            if (this.state.meetingJwt) {
-                // The enriched JWT already carries the user's name and avatar.
-                window.open(this.getMeetingLink(this.props.post, this.state.meetingJwt), '_blank', 'noopener,noreferrer');
-            } else {
-                const displayName = `&userInfo.displayName=${encodeURIComponent(`"${this.props.currentUser.username}"`)}`;
-                window.open(this.getMeetingLink(this.props.post) + displayName, '_blank', 'noopener,noreferrer');
-            }
+        if (!this.props.post) {
+            return;
         }
+        e.preventDefault();
+        joinMeeting(this.props.post, {
+            embedded: this.props.meetingEmbedded,
+            userId: this.props.currentUser.id,
+            username: this.props.currentUser.username,
+            enrichedJwt: this.state.meetingJwt,
+            openJitsiMeeting: this.props.actions.openJitsiMeeting,
+            setUserStatus: this.props.actions.setUserStatus
+        });
     };
 
-    getMeetingLink = (post: Post, jwt?: string): string => {
-        const props = post.props;
-        let meetingLink = props.meeting_link;
-        if (jwt) {
-            meetingLink += '?jwt=' + encodeURIComponent(jwt);
-        } else if (props.jwt_meeting) {
-            meetingLink += '?jwt=' + encodeURIComponent(props.meeting_jwt);
-        }
-        meetingLink += `#config.callDisplayName=${encodeURIComponent(`"${props.meeting_topic || props.default_meeting_topic}"`)}`;
-        return meetingLink;
-    };
+    getMeetingLink = (post: Post, jwt?: string): string => buildMeetingLink(post, jwt);
 
     renderUntilDate = (post: Post, style: any): React.ReactNode => {
         const props = post.props;

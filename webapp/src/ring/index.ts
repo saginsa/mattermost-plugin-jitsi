@@ -66,20 +66,23 @@ export function ringTimeoutMs(state: any): number {
     return (seconds && seconds > 0 ? seconds : DEFAULT_RING_TIMEOUT_S) * 1000;
 }
 
-// decide returns what to play for a "posted" websocket event, or null for silence.
-export function decide(state: any, msg: WebSocketMessage): RingDecision | null {
+function parsePost(msg: WebSocketMessage): {[key: string]: any} | null {
     const data = msg && msg.data;
     if (!data || !data.post) {
         return null;
     }
-
-    let post: {[key: string]: any};
     try {
-        post = typeof data.post === 'string' ? JSON.parse(data.post) : data.post;
+        return typeof data.post === 'string' ? JSON.parse(data.post) : data.post;
     } catch (e) {
         return null;
     }
-    if (!post || post.type !== 'custom_jitsi') {
+}
+
+// decide returns what to play for a "posted" websocket event, or null for silence.
+export function decide(state: any, msg: WebSocketMessage): RingDecision | null {
+    const data = msg && msg.data;
+    const post = parsePost(msg);
+    if (!data || !post || post.type !== 'custom_jitsi') {
         return null;
     }
     if (post.props && post.props.ring_silent) {
@@ -122,7 +125,10 @@ export type RingInfo = {
     channelId: string,
     postId: string,
     userId: string,
-    topic: string
+    topic: string,
+
+    // post is the meeting post, so the ring notice can join the meeting.
+    post: {[key: string]: any} | null
 };
 
 type Ring = RingInfo & {
@@ -177,7 +183,7 @@ export class Ringer {
             return;
         }
         if (decision.kind === 'ring') {
-            this.startRing(decision);
+            this.startRing(decision, parsePost(msg));
         } else {
             this.play(CHIME, null);
         }
@@ -213,7 +219,7 @@ export class Ringer {
     // currentRing returns the meeting whose ringtone is playing, or null.
     currentRing(): RingInfo | null {
         const ring = this.ring;
-        return ring ? {channelId: ring.channelId, postId: ring.postId, userId: ring.userId, topic: ring.topic} : null;
+        return ring ? {channelId: ring.channelId, postId: ring.postId, userId: ring.userId, topic: ring.topic, post: ring.post} : null;
     }
 
     private audio(): AudioContext | null {
@@ -223,13 +229,14 @@ export class Ringer {
         return this.ctx;
     }
 
-    private startRing(decision: RingDecision) {
+    private startRing(decision: RingDecision, post: {[key: string]: any} | null) {
         this.stop();
         const ring: Ring = {
             channelId: decision.channelId,
             postId: decision.postId,
             userId: decision.userId,
             topic: decision.topic,
+            post,
             started: this.deps.now(),
             timeoutMs: ringTimeoutMs(this.deps.getState()),
             timer: null,

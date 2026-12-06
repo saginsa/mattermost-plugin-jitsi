@@ -12,7 +12,8 @@
   "jitsi.mute-ring": "Заглушить звонок",
   "jitsi.open-in-new-tab": "Открыть в новой вкладке",
   "jitsi.personal-meeting-id": "Идентификатор личной встречи (PMI): ",
-  "jitsi.ring-go-to-meeting": "Перейти к встрече",
+  "jitsi.ring-go-to-meeting": "Перейти",
+  "jitsi.ring-join": "Присоединиться",
   "jitsi.ring-muted-hint": "Звонок заглушён. Чтобы звонки о встречах больше не звучали совсем, отправьте {command}",
   "jitsi.ring-notice": "{creator} зовёт на встречу"
 }
