@@ -5,6 +5,16 @@ This fork adds two features to the official plugin. Ready-to-install builds are 
 * **Ring when someone else starts a meeting.** A ringtone in direct and group messages and in channels up to a member limit (repeats every 3 s until you open the meeting link — **Join Meeting**, the meeting ID, a middle click or the right-click menu — or the ring duration passes, 60 s by default; opening the conversation does not stop it, and each user's ring is separate: Join Meeting stops it in all your apps, not for others; while it rings, a notice over any screen tells who calls and offers **Join**, **Go to meeting** and a mute button, and the post has a mute button next to Join Meeting — muting stops the ring in all your apps without joining) and a short chime in larger channels. Silent for your own meetings, in Do Not Disturb / Out of Office status and in muted channels. The sound is synthesized with WebAudio, no audio files. Desktop and web apps only: mobile apps do not run plugin webapp code.
   * Admins: **System Console → Plugins → Jitsi → Ring when a meeting starts** (on by default), **Ring duration (seconds)** (5–600, default 60), **Ring in channels with at most this many members** (default 50, 0 for no limit) plus two lists of usernames: **Users who never hear the ring** (e.g. video conference room accounts that receive meeting links in advance) and **Accounts whose meetings never ring** (e.g. a bot that posts meeting links in advance).
   * Users: `/jitsi settings ring true|false`.
+
+  While a meeting rings, a notice floats over any channel:
+
+  ![Ring notice over another channel](docs/images/ring-notice.png)
+
+  The meeting post gets a mute button next to Join Meeting; after muting it shows how to turn the ring off for good:
+
+  ![Mute button in the meeting post](docs/images/ring-post-mute.png)
+  ![Meeting post after muting](docs/images/ring-post-muted.png)
+
 * **Clean meeting links.** Since 2.1.0 the link in the meeting post includes `userInfo.displayName` with the viewer's username. A link copied from the post and shared makes everyone join under the copier's name. The name is now added only when you click the link.
 
 Both changes are proposed upstream as separate pull requests. Releases are built from public sources by [GitHub Actions](.github/workflows/fork-release.yml) and versioned as `<upstream version>+ring.<n>`. The plugin id stays `jitsi`, so a release replaces the official plugin and keeps its settings; to go back, upload the official release.
