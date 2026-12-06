@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"os"
@@ -90,6 +91,14 @@ func (p *Plugin) handleConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if r.Method == http.MethodPost {
+		config, err = p.updateUserRingSetting(userID, config, r)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+
 	b, err := json.Marshal(config)
 	if err != nil {
 		mlog.Error("Error marshaling the Config to json", mlog.Err(err))
@@ -101,6 +110,25 @@ func (p *Plugin) handleConfig(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		mlog.Warn("Unable to write response body", mlog.String("handler", "handleConfig"), mlog.Err(err))
 	}
+}
+
+// updateUserRingSetting saves the user's choice from the plugin tab of the user settings
+// ({"disable_ring": true|false}), the same value as "/jitsi settings ring", and returns the
+// user config as the webapp reads it. The webapp also loads the config with a POST and an empty
+// body ({}): without disable_ring the request only reads.
+func (p *Plugin) updateUserRingSetting(userID string, config *UserConfig, r *http.Request) (*UserConfig, error) {
+	var req struct {
+		DisableRing *bool `json:"disable_ring"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&req); err != nil || req.DisableRing == nil {
+		return config, nil
+	}
+	config.DisableRing = *req.DisableRing
+	if err := p.setUserConfig(userID, config); err != nil {
+		mlog.Error("Error saving user config", mlog.Err(err))
+		return nil, errors.New("unable to save the setting")
+	}
+	return p.getUserConfig(userID)
 }
 
 func (p *Plugin) handleExternalAPIjs(w http.ResponseWriter, r *http.Request) {

@@ -245,3 +245,43 @@ func TestRingInChannel(t *testing.T) {
 	apiMock.On("GetChannelStats", "ch").Return(nil, &model.AppError{Message: "boom"})
 	require.False(t, p.ringInChannel("ch"))
 }
+
+func TestHandleConfigSavesRingSetting(t *testing.T) {
+	p := Plugin{configuration: &configuration{JitsiRingOnMeetingStart: true}}
+	apiMock := plugintest.API{}
+	p.SetAPI(&apiMock)
+	var stored []byte
+	apiMock.On("KVGet", "config_user").Return(func(string) []byte { return stored }, nil)
+	apiMock.On("KVSet", "config_user", mock.Anything).Run(func(args mock.Arguments) {
+		stored = args.Get(1).([]byte)
+	}).Return(nil)
+	apiMock.On("PublishWebSocketEvent", configChangeEvent, mock.Anything, mock.Anything).Return()
+
+	post := func(body string) (*httptest.ResponseRecorder, UserConfig) {
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(http.MethodPost, "/api/v1/config", strings.NewReader(body))
+		r.Header.Set("Mattermost-User-Id", "user")
+		p.ServeHTTP(nil, w, r)
+		var c UserConfig
+		_ = json.Unmarshal(w.Body.Bytes(), &c)
+		return w, c
+	}
+
+	w, c := post(`{"disable_ring": true}`)
+	require.Equal(t, http.StatusOK, w.Code)
+	require.True(t, c.DisableRing)
+	require.False(t, c.RingOnMeetingStart)
+
+	w, c = post(`{"disable_ring": false}`)
+	require.Equal(t, http.StatusOK, w.Code)
+	require.False(t, c.DisableRing)
+	require.True(t, c.RingOnMeetingStart)
+
+	// The webapp loads the config with a POST and an empty body: that only reads.
+	for _, body := range []string{`{}`, ``, `{"embedded": true}`} {
+		w, c = post(body)
+		require.Equal(t, http.StatusOK, w.Code, body)
+		require.True(t, c.RingOnMeetingStart, body)
+	}
+	apiMock.AssertNumberOfCalls(t, "KVSet", 2)
+}

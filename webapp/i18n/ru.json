@@ -14,6 +14,15 @@
   "jitsi.personal-meeting-id": "Идентификатор личной встречи (PMI): ",
   "jitsi.ring-go-to-meeting": "Перейти",
   "jitsi.ring-join": "Присоединиться",
-  "jitsi.ring-muted-hint": "Звонок заглушён. Чтобы звонки о встречах больше не звучали совсем, отправьте {command}",
-  "jitsi.ring-notice": "{creator} зовёт на встречу"
+  "jitsi.ring-muted-hint": "Звонок заглушён. Выключить звонки о встречах совсем: Настройки → Jitsi или команда {command}",
+  "jitsi.ring-notice": "{creator} зовёт на встречу",
+  "jitsi.settings.cancel": "Отмена",
+  "jitsi.settings.edit": "Изменить",
+  "jitsi.settings.ring.hint": "Рингтон в личке, группе и небольших каналах, короткий сигнал — в больших. Чтобы заглушить один звонок, есть кнопка с динамиком рядом с «Присоединиться». То же самое, что команда /jitsi settings ring true|false.",
+  "jitsi.settings.ring.off": "Выключен",
+  "jitsi.settings.ring.off-by-admin": "Выключен администратором",
+  "jitsi.settings.ring.on": "Включён",
+  "jitsi.settings.ring.title": "Звонок, когда кто-то начинает встречу",
+  "jitsi.settings.save": "Сохранить",
+  "jitsi.settings.save-error": "Не удалось сохранить, попробуйте ещё раз."
 }

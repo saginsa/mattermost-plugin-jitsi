@@ -13,6 +13,7 @@ import PostTypeJitsi from './components/post_type_jitsi';
 import I18nProvider from './components/i18n_provider';
 import RootPortal from './components/root_portal';
 import RingNotice from './components/ring_notice';
+import RingSettings from './components/ring_settings';
 import reducer from './reducers';
 import {startMeeting, loadConfig} from './actions';
 import manifest from './manifest';
@@ -61,6 +62,20 @@ class PluginClass {
         }
 
         Client.setServerRoute(getServerRoute(store.getState()));
+
+        // Settings → Jitsi: the user's ring choice, the same as "/jitsi settings ring" (Mattermost 9.11+).
+        if (registry.registerUserSettings) {
+            const config = getConfig(store.getState());
+            registry.registerUserSettings({
+                id: pluginId,
+                uiName: manifest.name,
+                icon: `${(config && config.SiteURL) || ''}/plugins/${pluginId}/public/app-bar-icon.png`,
+                sections: [{
+                    title: 'ring',
+                    component: () => (<I18nProvider><RingSettings/></I18nProvider>)
+                }]
+            });
+        }
         registry.registerPostTypeComponent('custom_jitsi', (props: { post: Post }) => (
             <I18nProvider><PostTypeJitsi post={props.post}/></I18nProvider>));
         registry.registerWebSocketEventHandler('custom_jitsi_config_update', () => store.dispatch(loadConfig()));

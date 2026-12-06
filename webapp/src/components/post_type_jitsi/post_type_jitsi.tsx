@@ -117,7 +117,7 @@ export class PostTypeJitsi extends React.PureComponent<Props, State> {
             <div style={style.mutedHint}>
                 <FormattedMessage
                     id='jitsi.ring-muted-hint'
-                    defaultMessage='Ring muted. To turn meeting rings off for good, send {command}'
+                    defaultMessage='Ring muted. To turn meeting rings off for good: Settings → Jitsi, or send {command}'
                     values={{command: <code>{'/jitsi settings ring false'}</code>}}
                 />
             </div>

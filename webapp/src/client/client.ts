@@ -32,6 +32,11 @@ export default class Client {
         return this.doPost(`${this.url}/api/v1/config`, {});
     };
 
+    // saveRingSetting stores the user's own ring choice, like "/jitsi settings ring".
+    saveRingSetting = async (disableRing: boolean) => {
+        return this.doPost(`${this.url}/api/v1/config`, {disable_ring: disableRing});
+    };
+
     doPost = async (url: string, body: any, headers: any = {}) => {
         const options = {
             method: 'post',
