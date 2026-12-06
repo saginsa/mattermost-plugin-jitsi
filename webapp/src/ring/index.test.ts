@@ -1,6 +1,6 @@
 import {jest, describe, expect, it, beforeEach, afterEach} from '@jest/globals';
 
-import {decide, DEFAULT_RING_TIMEOUT_S, Ringer, RING_EVERY_MS, ringingPostId, ringTimeoutMs, setActiveRinger, stopRinging, subscribeRing} from './index';
+import {decide, DEFAULT_RING_TIMEOUT_S, Ringer, RING_EVERY_MS, currentRing, ringingPostId, ringTimeoutMs, setActiveRinger, stopRinging, subscribeRing} from './index';
 
 function makeState(overrides: {status?: string, currentChannelId?: string, ring?: boolean, timeout?: number} = {}) {
     return {
@@ -216,6 +216,33 @@ describe('Ringer', () => {
         unsubscribe();
         ringer.handlePosted(msg);
         expect(listener).toHaveBeenCalledTimes(2);
+        setActiveRinger(null);
+    });
+
+    it('leaves nothing for the ring notice in every case the ring is skipped', () => {
+        const cases: Array<[string, () => void, any]> = [
+            ['silent sender', () => null, posted('custom_jitsi', 'u', 'dm', 'D', {ring_silent: true})],
+            ['excluded user or ring off', () => {
+                state['plugins-jitsi'].config.ring_on_meeting_start = false;
+            }, posted('custom_jitsi', 'u', 'dm', 'D')],
+            ['own meeting', () => null, posted('custom_jitsi', 'me', 'dm', 'D')],
+            ['do not disturb', () => {
+                state.entities.users.statuses.me = 'dnd';
+            }, posted('custom_jitsi', 'u', 'dm', 'D')],
+            ['out of office', () => {
+                state.entities.users.statuses.me = 'ooo';
+            }, posted('custom_jitsi', 'u', 'dm', 'D')],
+            ['muted channel', () => null, posted('custom_jitsi', 'u', 'muted', 'O', {ring_in_channel: true})],
+            ['large channel chime', () => null, posted('custom_jitsi', 'u', 'town', 'O')]
+        ];
+        setActiveRinger(ringer);
+        for (const [, prepare, msg] of cases) {
+            state = makeState();
+            prepare();
+            ringer.handlePosted(msg);
+            expect(ringer.isRinging()).toBe(false);
+            expect(currentRing()).toBeNull();
+        }
         setActiveRinger(null);
     });
 
